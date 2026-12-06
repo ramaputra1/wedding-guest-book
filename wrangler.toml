@@ -1,0 +1,63 @@
+# Cloudflare Pages configuration. `npm run preview` runs `wrangler pages dev`,
+# which serves dist/ and the functions/ directory together.
+#
+# Once Pages sees this file it treats it as the source of truth for bindings
+# and plain variables. This file is public: secrets never go here.
+#
+# Two environments:
+#   top level      → production (`main`) and local development
+#   [env.preview]  → every other branch, including dev-acceptance, which uses
+#                    its own test database and bucket so test entries never
+#                    reach the real album (docs/DECISIONS.md, D14)
+
+name = "wedding-guest-book"
+compatibility_date = "2026-09-01"
+pages_build_output_dir = "./dist"
+
+# --- Production ---------------------------------------------------------------
+
+# A database id is not a secret: without the account's credentials it grants nothing.
+[[d1_databases]]
+binding = "DB"
+database_name = "wedding-guestbook"
+database_id = "a70a88a2-1ef1-4b0c-8c93-998379c5c0b9"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "wedding-media"
+
+# Plain, non-secret settings. The two secrets — WRITER_PASSPHRASE_HASH and
+# SESSION_SIGNING_KEY — are Encrypted variables in the Cloudflare dashboard.
+[vars]
+SESSION_TTL_DAYS = "180"
+MAX_VIDEO_DURATION_MS = "15000"
+MAX_VIDEO_BYTES = "15000000"
+MAX_PHOTO_BYTES = "8000000"
+# A short PIN is safe only because guesses are limited: 10 wrong in 15 minutes
+# and new sign-ins wait (functions/api/auth/login.ts).
+LOGIN_MAX_FAILURES = "10"
+LOGIN_LOCK_SECONDS = "900"
+
+# --- Preview (every non-production branch) -----------------------------------
+# Bindings and vars are not inherited between environments, so all are repeated.
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "wedding-guestbook-test"
+database_id = "da9e0f56-ac74-4cde-83e0-651f2e399e3a"
+migrations_dir = "migrations"
+
+[[env.preview.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "wedding-media-test"
+
+[env.preview.vars]
+SESSION_TTL_DAYS = "180"
+MAX_VIDEO_DURATION_MS = "15000"
+MAX_VIDEO_BYTES = "15000000"
+MAX_PHOTO_BYTES = "8000000"
+# A short PIN is safe only because guesses are limited: 10 wrong in 15 minutes
+# and new sign-ins wait (functions/api/auth/login.ts).
+LOGIN_MAX_FAILURES = "10"
+LOGIN_LOCK_SECONDS = "900"

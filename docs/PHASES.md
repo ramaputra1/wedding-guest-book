@@ -1,6 +1,6 @@
 # Build Phases
 
-Nine phases. Each is built on its own branch, reviewed, and merged to `main` before the next begins.
+Nine phases. Each is built on its own branch, reviewed, and merged into `dev-acceptance` before the next begins. `dev-acceptance` is promoted to `main` (production) at milestones.
 
 ---
 
@@ -9,8 +9,12 @@ Nine phases. Each is built on its own branch, reviewed, and merged to `main` bef
 ```
 owner creates branch  →  Claude builds ONLY that phase  →  Claude writes
 docs/reports/phase-<N>-<slug>.md with a verdict  →  owner reviews,
-commits, opens PR, merges  →  next branch
+commits, opens PR into dev-acceptance, merges  →  next branch
+
+at milestones:  dev-acceptance  ──PR──►  main (production)
 ```
+
+`dev-acceptance` has its own Cloudflare Pages preview URL — the place to test on the iPads. Fixes go to `dev-acceptance` first; if one ever lands on `main` directly, merge it back into `dev-acceptance` straight away.
 
 **Claude Code performs no git operations.** See `CLAUDE.md`.
 
@@ -39,7 +43,7 @@ Scaffold the project and lock the design system in code. No features.
 
 **Build**
 - Astro + TypeScript project, `strict: true`
-- `@astrojs/preact` and `@astrojs/cloudflare` configured
+- `@astrojs/preact` configured. **No server adapter** — `@astrojs/cloudflare` disables `functions/`; see `DECISIONS.md` D13
 - `wrangler.toml` with D1 and R2 bindings declared (services created in Phase 3)
 - Directory skeleton per `docs/STRUCTURE.md`
 - `src/styles/tokens.css` — every custom property from `docs/DESIGN.md`, verbatim
@@ -132,7 +136,8 @@ The interface, with hard-coded placeholder data. This is the main design review 
 - `functions/api/auth/login.ts`, `logout.ts`
 - `functions/api/entries.ts`, `media.ts`, `canvas.ts`, `stats.ts`
 - `scripts/hash-passphrase.mjs`
-- `/ipad1` and `/ipad2` routes with device identity and the sign-in island
+- The sign-in island in front of `/ipad1` and `/ipad2` (the writer pages themselves exist since Phase 2)
+- Replace the placeholder album with entries from `/api/entries`; delete `src/lib/placeholder-*.ts` and `src/pages/placeholder/`
 - `tests/auth.spec.ts` and `tests/concurrency.spec.ts`
 
 **Out of scope:** capture, canvas drawing. Endpoints are exercised by tests, not UI.
@@ -157,14 +162,14 @@ The interface, with hard-coded placeholder data. This is the main design review 
 **Branch:** `phase-4-capture`
 
 **Build**
-- Photo capture via `getUserMedia`, resize to ≤2560px, ~0.85 quality
+- Photo capture via `getUserMedia`, resize to ≤2560px, ~0.85 quality — always on a 3 s or 5 s self-timer (owner request, added during the phase)
 - Thumbnail generation (~40 KB) for every item
 - Video via `MediaRecorder`, 720p H.264, **hard 15-second stop**
 - Poster frame extracted from the first frame
 - Shutter progress ring depleting over 15s
 - `<input capture>` fallback when `getUserMedia` or `MediaRecorder` is unavailable
 - IndexedDB queue: write blob first, upload, retry with backoff, release only on confirmation
-- Chunked resumable upload for video
+- Upload through the Phase 3 API: `PUT /api/media/{id}/{part}` per file, then `POST /api/media` to commit (DECISIONS D15). "Resumable" means re-sending a part after a failure; R2 multipart is only needed if a single 15 MB `PUT` proves unreliable on venue wifi
 - "Saving…" / "Saved" / "Not saved — tap to retry" states on the mount
 - Queue depth and storage warning in the writer UI
 - Server-side validation of content type, byte size, duration

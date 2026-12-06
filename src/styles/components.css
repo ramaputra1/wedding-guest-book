@@ -1,0 +1,1829 @@
+/*
+ * Components. Values come only from tokens.css.
+ * Mount, writing page, rail and gutter arrive in Phase 2.
+ */
+
+/* ---------------------------------------------------------------------------
+ * Hero — the cover
+ *
+ * The hero sticks to the top of the viewport while the album scrolls up over
+ * it, so the album reads as a page laid on top of the cover photograph.
+ * ------------------------------------------------------------------------- */
+
+.hero {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100vh;
+  /* svh, not dvh: dvh resizes while iOS toolbars collapse mid-scroll, which
+     would rescale the photograph under the reader's thumb. */
+  block-size: 100svh;
+  overflow: hidden;
+  background-color: var(--leaf);
+}
+
+.hero[data-focus='center'] { --hero-focus-x: 50%; }
+.hero[data-focus='left']   { --hero-focus-x: 0%; }
+.hero[data-focus='right']  { --hero-focus-x: 100%; }
+
+.hero__cover {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  block-size: 100%;
+}
+
+.hero__photo,
+.hero__photo img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.hero__photo img {
+  object-fit: cover;
+  object-position: var(--hero-focus-x, 50%) 50%;
+}
+
+/*
+ * Legibility comes from where the type sits, not from darkening the picture.
+ * site.ts places the names over the part of the photograph that is already
+ * dark and quiet — here, the shaded lawn — so the photograph keeps its light.
+ * Contrast at each breakpoint is measured in the Phase 1 report.
+ */
+.hero__title {
+  position: relative;
+  align-self: end;
+  /* Full width, text centred inside. A shrink-wrapped box would change size
+     when Spectral replaces the wider fallback face, which counts as layout
+     shift; a full-width box does not move. */
+  justify-self: stretch;
+  padding-inline: var(--page-margin);
+  padding-block-end: calc(var(--space-9) + env(safe-area-inset-bottom, 0px));
+  color: var(--on-leaf);
+  text-align: center;
+}
+
+.hero[data-text-placement='center'] .hero__title {
+  align-self: center;
+  padding-block-end: 0;
+}
+
+.hero__names {
+  font-size: var(--step-hero);
+  font-style: italic;
+  line-height: var(--leading-tight);
+}
+
+.hero__date {
+  margin-block-start: var(--space-3);
+  font-size: var(--step-2);
+  line-height: var(--leading-tight);
+}
+
+/* ---------------------------------------------------------------------------
+ * Album
+ *
+ * Mobile-first: everything below describes the folded book (phone, iPad
+ * portrait). The one breakpoint — `(orientation: landscape) and
+ * (min-width: 48rem)`, see DESIGN.md, Layout — opens each spread side by side.
+ * ------------------------------------------------------------------------- */
+
+.album {
+  /* Paints above the sticky hero as it scrolls up over it. */
+  position: relative;
+  z-index: 1;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  padding-block: var(--space-9);
+  padding-inline: var(--page-margin);
+  background-color: var(--leaf);
+}
+
+.album__intro,
+.album__empty {
+  text-align: center;
+}
+
+.album__empty {
+  margin-block-start: var(--space-4);
+  color: var(--on-leaf-soft);
+}
+
+/* Kept in the DOM while empty so assistive technology hears it change. */
+.album__empty:empty {
+  margin: 0;
+}
+
+/* The <svg> holding the shared ruling pattern takes no space. Its colour is
+   what the pattern's currentColor resolves to. */
+.album__defs {
+  position: absolute;
+  color: var(--writing-rule);
+}
+
+.book {
+  max-inline-size: var(--album-max);
+  margin-block-start: var(--space-8);
+  margin-inline: auto;
+}
+
+/* ---------------------------------------------------------------------------
+ * Spread — one entry: media, gutter, writing
+ * ------------------------------------------------------------------------- */
+
+/* Folded: media above, writing below, joined by a horizontal seam so the two
+   still read as one unit. */
+.spread {
+  display: grid;
+  grid-template-rows: auto var(--gutter-width) auto;
+}
+
+/* Proximity does the grouping: the space between spreads is clearly larger
+   than the space inside one, so a mount and its page read as a pair. */
+.spread + .spread {
+  margin-block-start: var(--space-9);
+}
+
+.spread__media,
+.spread__writing {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  padding-inline: var(--space-4);
+}
+
+.spread__media {
+  padding-block: var(--space-4) var(--space-3);
+}
+
+.spread__writing {
+  padding-block: var(--space-4);
+}
+
+/* The gutter: a raised strip whose deepest point is a dark line down (or,
+   folded, across) its middle — a seam in the binding, not a gap between cards. */
+.gutter {
+  position: relative;
+  background-color: var(--leaf-raised);
+}
+
+.gutter::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: var(--rule-width);
+  background-color: var(--leaf-edge);
+  box-shadow: 0 0 var(--space-3) var(--space-1) var(--leaf-edge);
+}
+
+@media (orientation: landscape) and (min-width: 48rem) {
+  /* One seam drawn down the whole book. Drawn per spread, its soft edge
+     would fade out at every join and the seam would look broken. */
+  .book {
+    position: relative;
+  }
+
+  .book::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    inline-size: var(--rule-width);
+    translate: -50% 0;
+    background-color: var(--leaf-edge);
+    box-shadow: 0 0 var(--space-3) var(--space-1) var(--leaf-edge);
+  }
+
+  .spread {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) var(--gutter-width) minmax(0, 1fr);
+  }
+
+  /* Spreads butt together so their gutters form one continuous seam down
+     the book; the space between entries lives inside each page instead. */
+  .spread + .spread {
+    margin-block-start: 0;
+  }
+
+  .spread__media,
+  .spread__writing {
+    padding-block: var(--space-7);
+    padding-inline: var(--space-6);
+  }
+
+  .gutter::before {
+    content: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Media mount — a print held by four photo corners
+ * ------------------------------------------------------------------------- */
+
+/* The mount is a fixed 4:3 landscape space, so every spread lines up, and the
+   print always fills it (owner request): a portrait photo or a 16:9 video is
+   trimmed to the box on the page only. The saved file is whole, and the
+   public album's viewer shows all of it. */
+.mount {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.mount[data-addable='true'] {
+  cursor: pointer;
+}
+
+.mount__frame {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+}
+
+/* pan-y: the page still scrolls up and down over a mount, while a sideways
+   swipe is left to the carousel (useSwipe). */
+.mount-wrap {
+  position: relative;
+  touch-action: pan-y;
+}
+
+/* The print: photographic paper with a narrow white border, lifted by the
+   fine light edge along its top (--mount-lift), not a grey blur. */
+.mount__print {
+  position: absolute;
+  inset: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-mount);
+  background-color: var(--photo-paper);
+  box-shadow: var(--mount-lift);
+}
+
+.mount__media,
+.mount__live {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Still playing, so the shutter can take a frame, but out of sight while the
+   capture that just landed is shown. */
+.mount__print--behind {
+  opacity: 0;
+}
+
+/* Writer iPads: a saved video plays in its mount; a tap on it plays or pauses. */
+.mount__media--inline {
+  display: block;
+  cursor: pointer;
+}
+
+/* "Delete" (writer iPads, owner request): the word alone, underlined, just
+   above the print's top right — on the leaf, never over the picture, and with
+   no plate behind it. Quiet at rest (--on-leaf-soft, 5.6:1); brighter under
+   the pointer. Not --warn (that means "not saved") and not --brass (state).
+   The target is 44 px tall; the word sits at its foot, beside the print. */
+/* "Cancel" stands in the same place while the camera is aimed here. */
+.mount__delete,
+.mount__cancel {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-inline-size: var(--space-7);
+  min-block-size: var(--space-7);
+  padding: 0;
+  padding-block-end: var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--on-leaf-soft);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+  letter-spacing: 0.02em;
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-width);
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+  transition: color var(--duration-state) var(--ease);
+}
+
+.mount__delete:hover,
+.mount__cancel:hover {
+  color: var(--on-leaf);
+}
+
+/* Cancel above an aimed mount: the word in --on-leaf over a --warn
+   underline — the same warn mark as the page's Cancel, so the two read as
+   one action. */
+.mount__cancel {
+  color: var(--on-leaf);
+  text-decoration-color: var(--warn);
+  text-decoration-thickness: var(--focus-width);
+}
+
+/* Expand (public album, owner request): opens the photo or video full
+   screen. Bottom right of the print, on the same --leaf plate as the
+   duration badge opposite it, inside a full 44 px target. A tap anywhere
+   else on a photo does nothing; on a video it plays or pauses. */
+.mount__expand {
+  position: absolute;
+  inset-block-end: var(--space-1);
+  inset-inline-end: calc(var(--space-5) + var(--space-1));
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-7);
+  block-size: var(--space-7);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-leaf);
+  cursor: zoom-in;
+}
+
+.mount__expand svg {
+  box-sizing: content-box;
+  padding: var(--space-1);
+  border-radius: var(--radius-mount);
+  background-color: var(--leaf);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A video looks like any other print; only this badge says it moves. */
+.mount__duration {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-start: calc(var(--space-5) + var(--space-2));
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-mount);
+  background-color: var(--leaf);
+  color: var(--on-leaf);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Photo corners: right triangles that overlap each corner of the print, the
+   way gummed corners hold a real one. */
+.corner {
+  position: absolute;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  background-color: var(--on-leaf-soft);
+  transition: background-color var(--duration-state) var(--ease);
+}
+
+.corner--top-start {
+  inset-block-start: calc(var(--space-1) * -1);
+  inset-inline-start: calc(var(--space-1) * -1);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.corner--top-end {
+  inset-block-start: calc(var(--space-1) * -1);
+  inset-inline-end: calc(var(--space-1) * -1);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.corner--bottom-start {
+  inset-block-end: calc(var(--space-1) * -1);
+  inset-inline-start: calc(var(--space-1) * -1);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+.corner--bottom-end {
+  inset-block-end: calc(var(--space-1) * -1);
+  inset-inline-end: calc(var(--space-1) * -1);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/* Selected: brass corners and a brass hairline beneath. Two signals, so the
+   state never rests on colour alone; the pressed "+" beneath carries it to
+   assistive technology. No glow, no outline, no scale. */
+.mount[data-selected='true'] .corner {
+  background-color: var(--brass);
+}
+
+.mount[data-selected='true'] .mount__frame::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--space-3) * -1);
+  block-size: var(--rule-width);
+  background-color: var(--brass);
+}
+
+/* Saved: a brief brass confirmation on the corners, then it settles
+   (DESIGN.md, Status). The corners' own transition does the fading. */
+.mount[data-saved='true'] .corner {
+  background-color: var(--brass);
+}
+
+/* ---------------------------------------------------------------------------
+ * Save status — on the mount itself, never a toast (DESIGN.md, Status)
+ * ------------------------------------------------------------------------- */
+
+.mount-status {
+  position: absolute;
+  inset-inline: var(--space-4);
+  inset-block-end: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+}
+
+/* Saving…: quiet, no spinner. Sits on the print without blocking a tap on it. */
+.mount-status--saving {
+  inset-inline: auto;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-mount);
+  background-color: var(--leaf);
+  color: var(--on-leaf-soft);
+  pointer-events: none;
+}
+
+/* Not saved: persistent until fixed, and impossible to miss. --warn marks the
+   edge; the words stay --on-leaf, because --warn as small text is 4.3:1. */
+.mount-status__retry,
+.mount-status__remove {
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-button);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mount-status__retry {
+  flex: 1;
+  border: 0;
+  border-inline-start: var(--focus-width) solid var(--warn);
+  background-color: var(--leaf);
+  color: var(--on-leaf);
+  text-align: start;
+}
+
+.mount-status__remove {
+  border: var(--rule-width) solid var(--on-leaf-soft);
+  background-color: var(--leaf-raised);
+  color: var(--on-leaf);
+}
+
+/* ---------------------------------------------------------------------------
+ * Carousel numbers, and the writer's "+" (owner request: numbers, not dots)
+ * ------------------------------------------------------------------------- */
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-block-size: var(--space-7);
+  margin-block-start: var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-ui);
+}
+
+/* Folded, an empty row would only push the page away from its mount. */
+.numbers:empty {
+  display: none;
+}
+
+/* Wide, the row is always present, so single- and multi-item spreads line up. */
+@media (orientation: landscape) and (min-width: 48rem) {
+  .numbers {
+    margin-block-start: var(--space-4);
+  }
+
+  .numbers:empty {
+    display: flex;
+  }
+}
+
+/* Full-size touch targets around a small numeral or plus sign. */
+.numbers__item,
+.numbers__add {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-7);
+  block-size: var(--space-7);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-leaf-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.numbers__add {
+  font-size: var(--step-1);
+}
+
+/* The item on show, and a pressed "+": brighter, heavier, and underlined in
+   brass — the same state mark as the rail's choices, never colour alone. */
+.numbers__item[aria-current='true'],
+.numbers__add[aria-pressed='true'] {
+  color: var(--on-leaf);
+  font-weight: 600;
+}
+
+.numbers__item[aria-current='true']::after,
+.numbers__add[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-3);
+  inset-block-end: var(--space-2);
+  block-size: var(--rule-width);
+  background-color: var(--brass);
+}
+
+/* ---------------------------------------------------------------------------
+ * Writing page
+ * ------------------------------------------------------------------------- */
+
+/* Paper before canvas: no border box, no chrome at its edges. The ruling is
+   an SVG pattern, not a CSS gradient (DESIGN.md: no gradients). */
+.writing-page {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-paper);
+  background-color: var(--writing-paper);
+  color: var(--ink);
+}
+
+.writing-page__rules,
+.writing-page__ink {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.writing-page__ink {
+  object-fit: contain;
+}
+
+/* Writer iPads: the sheet itself is the button that opens it for writing. */
+.writing-page__choose {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.writing-page__choose:focus-visible {
+  outline-offset: calc(var(--focus-width) * -1);
+}
+
+/* ---------------------------------------------------------------------------
+ * Writing on the page — the writer's destination spread (DESIGN.md, Writing page)
+ * ------------------------------------------------------------------------- */
+
+.writing-desk {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+/* Without touch-action: none the page scrolls under the pen — the most common
+   way a stylus page breaks. The callout and selection rules stop iOS's
+   long-press magnifier and text selection from interrupting a slow stroke. */
+.writing-page--live,
+.writing-page--live canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.writing-page__pen {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: crosshair;
+}
+
+.writing-page__note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+  text-align: center;
+}
+
+.writing-page__note--problem {
+  color: var(--ink);
+}
+
+/* One quiet row below the paper, never on it. It wraps rather than scroll
+   sideways on a narrow screen. */
+.writing-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+}
+
+.writing-tools__set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.writing-tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--space-7);
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--on-leaf);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Undo and Redo: icons (owner request), named for assistive technology and
+   titled for a pointer that hovers. Line icons in the tools' own colour. */
+.writing-tool--icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The chosen tool: brighter, heavier and underlined in brass, as the rail's
+   choices are — never colour alone. */
+.writing-tool[aria-pressed='false'] {
+  color: var(--on-leaf-soft);
+}
+
+.writing-tool[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.writing-tool[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-3);
+  inset-block-end: var(--space-2);
+  block-size: var(--rule-width);
+  background-color: var(--brass);
+}
+
+.writing-tool:disabled {
+  color: var(--on-leaf-soft);
+  cursor: default;
+}
+
+/* Cancel, Save and Saved are words, underlined — no box, no fill, no radius
+   — like "Cancel" above an aimed mount (owner request). The underline's
+   colour tells them apart; the words stay readable on the leaf. */
+.writing-tool--cancel,
+.writing-tool--save {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-thickness: var(--focus-width);
+  text-underline-offset: var(--space-1);
+}
+
+/* Cancel leaves without saving: the --warn underline, words in --on-leaf
+   (--warn as small text would fall short of AA — "--warn marks, it does not write"). */
+.writing-tool--cancel {
+  color: var(--on-leaf);
+  text-decoration-color: var(--warn);
+}
+
+/* Save, with something to save: the one strong word — --on-leaf, semibold. */
+.writing-tool--save[data-state='save'] {
+  color: var(--on-leaf);
+  font-weight: 600;
+  text-decoration-color: var(--on-leaf);
+}
+
+/* Saved is a confirmation, the state --brass exists for (5.4:1 on the leaf). */
+.writing-tool--save[data-state='saved'] {
+  color: var(--brass);
+  font-weight: 600;
+  text-decoration-color: var(--brass);
+}
+
+/* Nothing written yet: quiet, and only a hairline. */
+.writing-tool--save[data-state='idle'] {
+  text-decoration-color: var(--on-leaf-soft);
+  text-decoration-thickness: var(--rule-width);
+}
+
+/* An ink: a full-size touch target around a small drawn well of ink on a
+   paper ring — the inks are too dark to see against the leaf on their own. */
+.ink-swatch {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-7);
+  block-size: var(--space-7);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ink-swatch::before {
+  content: '';
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  box-sizing: border-box;
+  border: var(--space-1) solid var(--writing-paper);
+  /* A circle is geometry, not a radius choice; --radius-pill stays the shutter's. */
+  border-radius: 50%;
+  background-color: var(--swatch);
+}
+
+.ink-swatch--ink { --swatch: var(--ink); }
+.ink-swatch--sepia { --swatch: var(--ink-sepia); }
+.ink-swatch--oxblood { --swatch: var(--ink-oxblood); }
+
+/* The chosen ink: a brass ring — a shape, not a colour change of the ink. */
+.ink-swatch[aria-pressed='true']::before {
+  outline: var(--focus-width) solid var(--brass);
+  outline-offset: var(--focus-width);
+}
+
+/* ---------------------------------------------------------------------------
+ * Sign-in — the passphrase prompt on /ipad1 and /ipad2
+ * ------------------------------------------------------------------------- */
+
+.sign-in {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: calc(var(--space-10) * 3);
+  margin-inline: auto;
+  margin-block-end: var(--space-8);
+}
+
+/* Which iPad this page signs in, so the two are never mixed up on the day. */
+.sign-in__device {
+  color: var(--on-leaf);
+  font-family: var(--font-ui);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: var(--leading-ui);
+  text-align: center;
+}
+
+.sign-in__label {
+  color: var(--on-leaf);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  text-align: center;
+}
+
+.sign-in__row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sign-in__input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-3);
+  border: var(--rule-width) solid var(--on-leaf-soft);
+  border-radius: var(--radius-button);
+  background-color: var(--leaf-raised);
+  color: var(--on-leaf);
+  /* At least 16px, or iOS Safari zooms the page when the field is focused. */
+  font-size: var(--step-0);
+}
+
+.sign-in__submit {
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-button);
+  background-color: var(--photo-paper);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sign-in__submit:disabled {
+  cursor: progress;
+}
+
+/* Colour and words together. --warn alone is 4.3:1 on the leaf, short of AA
+   for small text, so it marks the edge and the message stays --on-leaf. */
+.sign-in__problem {
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--focus-width) solid var(--warn);
+  color: var(--on-leaf);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+}
+
+/* ---------------------------------------------------------------------------
+ * Writer surface: album + camera rail (/ipad1, /ipad2)
+ *
+ * Folded, the rail is a bar along the bottom with the shutter in thumb reach.
+ * Wide, it is a column flush to the right edge.
+ * ------------------------------------------------------------------------- */
+
+/* The bar's height lives on the root, so the page's own scrolling can
+   allow for it too (scroll-padding, below). */
+:root:has(.writer) {
+  /* Room for the bottom bar: the shutter plus its padding, plus the home
+     indicator on phones. */
+  --rail-bar: calc(var(--space-8) + var(--space-3) * 2);
+}
+
+:root:has(.rail[data-open='false']) {
+  --rail-bar: calc(var(--space-7) + var(--space-3) * 2);
+}
+
+.writer {
+  padding-block-end: calc(var(--rail-bar) + env(safe-area-inset-bottom, 0px));
+}
+
+.writer__album {
+  padding-block-start: var(--space-7);
+}
+
+.rail {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  padding-inline: var(--page-margin);
+  background-color: var(--leaf-raised);
+  color: var(--on-leaf);
+}
+
+.rail__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--space-7);
+  block-size: var(--space-7);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--on-leaf);
+  cursor: pointer;
+}
+
+.rail__chevron {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--focus-width);
+  /* Folded: points down to tuck the bar away, up to bring it back. */
+  rotate: 90deg;
+  transition: rotate var(--duration-rail) var(--ease);
+}
+
+.rail[data-open='false'] .rail__chevron {
+  rotate: -90deg;
+}
+
+.rail__controls {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rail__controls[hidden] {
+  display: none;
+}
+
+/* Photo / Video, and the photo timer (3 s / 5 s): native radios, so arrow
+   keys work. The chosen one is brighter, heavier and underlined in brass —
+   not colour alone. */
+.rail__choices {
+  display: flex;
+  justify-self: start;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rail__mode,
+.rail__timer {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rail__mode-option,
+.rail__timer-option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--space-8);
+  min-block-size: var(--space-7);
+  color: var(--on-leaf-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.rail__timer-option {
+  min-inline-size: var(--space-7);
+}
+
+.rail__mode-option input,
+.rail__timer-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rail__mode-option:has(input:checked),
+.rail__timer-option:has(input:checked) {
+  color: var(--on-leaf);
+  font-weight: 600;
+}
+
+.rail__mode-option:has(input:checked)::after,
+.rail__timer-option:has(input:checked)::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-3);
+  inset-block-end: var(--space-2);
+  block-size: var(--rule-width);
+  background-color: var(--brass);
+}
+
+/* The radio itself is invisible, so its focus ring is drawn on the label. */
+.rail__mode-option:has(input:focus-visible),
+.rail__timer-option:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--brass);
+  outline-offset: calc(var(--space-1) * -1);
+}
+
+/* Phones: the bottom bar takes two rows — the choices above, the shutter
+   and the destination below — so it never overflows a narrow screen. */
+@media (max-width: 39.999rem) and (orientation: portrait) {
+  :root:has(.writer) {
+    --rail-bar: calc(var(--space-8) + var(--space-7) + var(--space-3) * 3);
+  }
+
+  .rail__controls {
+    grid-template-areas:
+      'choices choices choices'
+      '. shutter destination';
+    row-gap: var(--space-2);
+  }
+
+  .rail__choices {
+    grid-area: choices;
+    justify-self: center;
+  }
+
+  .rail__controls .shutter {
+    grid-area: shutter;
+  }
+
+  .rail__destination {
+    grid-area: destination;
+  }
+}
+
+.shutter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-8);
+  block-size: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+
+.shutter__face {
+  inline-size: calc(100% - var(--space-3));
+  block-size: calc(100% - var(--space-3));
+  border-radius: var(--radius-pill);
+  background-color: var(--photo-paper);
+}
+
+.shutter:disabled {
+  cursor: progress;
+}
+
+/* While recording the face becomes the rounded "stop" square, and both it
+   and the clock ring turn recording red (owner request) — the colour every
+   camera uses, so nobody has to wonder whether it is filming. Shape and
+   colour together: the state never rests on one signal. */
+.shutter[data-recording='true'] .shutter__face {
+  inline-size: 45%;
+  block-size: 45%;
+  border-radius: var(--radius-button);
+  background-color: var(--recording);
+}
+
+.shutter[data-recording='true'] .shutter__ring-time {
+  stroke: var(--recording);
+}
+
+.shutter__face {
+  transition:
+    inline-size var(--duration-state) var(--ease),
+    block-size var(--duration-state) var(--ease),
+    border-radius var(--duration-state) var(--ease),
+    background-color var(--duration-state) var(--ease);
+}
+
+/* Video mode: the ring that depletes over the 15 seconds. */
+.shutter__ring {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  rotate: -90deg;
+  opacity: 0;
+  transition: opacity var(--duration-state) var(--ease);
+}
+
+.shutter__ring circle {
+  fill: none;
+  stroke-width: var(--focus-width);
+  vector-effect: non-scaling-stroke;
+}
+
+/* The spent part of the clock. */
+.shutter__ring-track {
+  stroke: var(--leaf-edge);
+}
+
+.shutter__ring-time {
+  stroke: var(--on-leaf);
+}
+
+.shutter[data-mode='video'] .shutter__ring,
+.shutter[data-counting='true'] .shutter__ring {
+  opacity: 1;
+}
+
+/* The photo self-timer, large on the viewfinder: guests see when to smile.
+   (Unlike video, where a number would make guests perform to it.) */
+.mount__countdown {
+  position: absolute;
+  inset: 0;
+  inline-size: fit-content;
+  block-size: fit-content;
+  margin: auto;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-button);
+  background-color: var(--leaf);
+  color: var(--on-leaf);
+  font-family: var(--font-ui);
+  font-size: var(--step-5);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+ * Rail status and writer notices
+ * ------------------------------------------------------------------------- */
+
+.rail__status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--on-leaf-soft);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rail__status:empty,
+.rail__status[hidden] {
+  display: none;
+}
+
+/* Folded, the status sits in a slim strip just above the bottom bar. */
+/* The exact opposite of the wide breakpoint, written without `not (…)` for older Safari. */
+@media (orientation: portrait), (max-width: 47.999rem) {
+  .rail__status {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--space-4);
+    padding-block: var(--space-1);
+    padding-inline: var(--page-margin);
+    background-color: var(--leaf-raised);
+  }
+
+  .writer {
+    padding-block-end: calc(var(--rail-bar) + var(--space-6) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Folded, the bar and its status strip cover the bottom of the screen.
+     Whatever the page scrolls to — a control reached with Tab, the tools
+     under a page — stops above them, never behind (WCAG 2.4.11). */
+  :root:has(.writer) {
+    scroll-padding-block-end: calc(var(--rail-bar) + var(--space-6) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.writer__notices {
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: calc(var(--space-10) * 5);
+  margin-inline: auto;
+  margin-block-end: var(--space-6);
+}
+
+/* Same treatment as every warning here: the --warn edge, readable words. */
+.notice {
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-inline-start: var(--focus-width) solid var(--warn);
+  border-radius: var(--radius-button);
+  background-color: var(--leaf-raised);
+  color: var(--on-leaf);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+}
+
+/* ---------------------------------------------------------------------------
+ * Viewer — a photo or video full size, from the public album
+ * ------------------------------------------------------------------------- */
+
+.viewer {
+  inline-size: 100vw;
+  block-size: 100vh;
+  block-size: 100svh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: var(--page-margin);
+  border: 0;
+  background-color: var(--leaf-edge);
+  color: var(--on-leaf);
+}
+
+.viewer[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: var(--space-4);
+}
+
+/* Solid, not blurred (DESIGN.md: no blur backdrops). */
+.viewer::backdrop {
+  background-color: var(--leaf-edge);
+}
+
+.viewer__media {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  border-radius: var(--radius-mount);
+}
+
+.viewer__close {
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-button);
+  background-color: var(--photo-paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* "Delete this photo?" — Yes / No. Solid backdrop, like the viewer (no blur);
+   the item itself is shown, so the question is never about the wrong one. */
+.confirm {
+  inline-size: min(100% - var(--page-margin) * 2, calc(var(--space-10) * 3));
+  /* The base reset zeroes margins; a modal dialog centres itself with auto. */
+  margin: auto;
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-paper);
+  background-color: var(--leaf-raised);
+  color: var(--on-leaf);
+  font-family: var(--font-ui);
+  line-height: var(--leading-ui);
+}
+
+.confirm::backdrop {
+  background-color: var(--leaf-edge);
+}
+
+.confirm__item {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: var(--space-2) solid var(--photo-paper);
+  border-radius: var(--radius-mount);
+}
+
+.confirm__question {
+  margin-block: var(--space-5) var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 400;
+  line-height: var(--leading-tight);
+}
+
+.confirm__detail {
+  margin: 0;
+  color: var(--on-leaf-soft);
+  font-size: var(--step--1);
+}
+
+.confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}
+
+.confirm__no,
+.confirm__yes {
+  min-inline-size: var(--space-8);
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm__no {
+  border: var(--rule-width) solid var(--on-leaf-soft);
+  background: none;
+  color: var(--on-leaf);
+}
+
+.confirm__yes {
+  border: 0;
+  background-color: var(--photo-paper);
+  color: var(--ink);
+}
+
+.rail__destination {
+  justify-self: end;
+  color: var(--on-leaf);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--leading-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+@media (orientation: landscape) and (min-width: 48rem) {
+  .writer {
+    --rail-width: calc(var(--space-8) + var(--space-5) * 2);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--rail-width);
+    padding-block-end: 0;
+    transition: grid-template-columns var(--duration-rail) var(--ease);
+  }
+
+  .writer:has(.rail[data-open='false']) {
+    --rail-width: var(--space-7);
+  }
+
+  /* The rail comes first in the markup so it is first in keyboard order —
+     it is the tool; the album is the content — but sits on the right. */
+  .writer__album {
+    grid-row: 1;
+    grid-column: 1;
+    min-inline-size: 0;
+  }
+
+  .rail {
+    position: sticky;
+    inset-block-start: 0;
+    grid-row: 1;
+    grid-column: 2;
+    flex-direction: column;
+    gap: var(--space-6);
+    block-size: 100vh;
+    block-size: 100svh;
+    padding-block: var(--space-4);
+    padding-inline: 0;
+    overflow: hidden;
+  }
+
+  /* Wide: points right to tuck the rail away, left to bring it back. */
+  .rail__chevron {
+    rotate: 0deg;
+  }
+
+  .rail[data-open='false'] .rail__chevron {
+    rotate: 180deg;
+  }
+
+  .rail__controls {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding-block-end: var(--space-4);
+  }
+
+  .rail__choices {
+    flex-direction: column;
+    justify-self: auto;
+  }
+
+  .rail__mode {
+    flex-direction: column;
+  }
+
+  .rail__destination {
+    justify-self: auto;
+    padding-inline: var(--space-2);
+    text-align: center;
+  }
+
+  /* Full rail width, so the gauge wraps inside it rather than spilling out. */
+  .rail__status {
+    align-self: stretch;
+    padding-inline: var(--space-2);
+    padding-block-end: var(--space-4);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Cover lift — the one orchestrated motion (CoverLift.astro adds the classes)
+ *
+ * `lift-ready` is set before first paint only when motion is allowed; `lifted`
+ * is set once, when the album first enters the viewport. Transforms only, so
+ * nothing reflows and nothing counts as layout shift.
+ * ------------------------------------------------------------------------- */
+
+.lift-ready .hero__cover {
+  transition: transform var(--duration-lift) var(--ease);
+}
+
+.lift-ready .album {
+  transform: translateY(var(--space-8));
+  transition: transform var(--duration-lift) var(--ease);
+}
+
+/* The photograph recedes into the leaf as the first spread rises over it. */
+.lifted .hero__cover {
+  transform: scale(var(--lift-scale));
+}
+
+.lifted .album {
+  transform: none;
+}
+
+/* The script already skips the lift under reduced motion; this covers a
+   preference changed after the page has loaded. */
+/* ===========================================================================
+ * The album's look — chosen in Settings, one for the whole album
+ * (src/lib/settings.ts). <html> carries data-leaf, data-frame, data-paper and
+ * data-theme; the album colours themselves are tokens (tokens.css).
+ * ======================================================================== */
+
+/* --- Photo frame --------------------------------------------------------- */
+
+/* Without corners the selected mount keeps its brass rule beneath, and the
+   pressed "+" — the state never rests on one signal. */
+[data-frame='plain'] .corner,
+[data-frame='polaroid'] .corner,
+[data-frame='borderless'] .corner {
+  display: none;
+}
+
+/* An instant print: the deeper margin at the foot is where you would write. */
+[data-frame='polaroid'] .mount__print {
+  padding: var(--space-2) var(--space-2) var(--space-6);
+}
+
+[data-frame='borderless'] .mount__print {
+  padding: 0;
+  background-color: var(--leaf-edge);
+}
+
+[data-frame='borderless'] .mount__media,
+[data-frame='borderless'] .mount__live {
+  border-radius: var(--radius-mount);
+}
+
+/* --- Writing paper ------------------------------------------------------- */
+
+/* The pages' PNGs are ink only, so a new paper applies to every page ever written. */
+[data-paper='plain'] .writing-page__rules,
+[data-paper='white'] .writing-page__rules {
+  display: none;
+}
+
+[data-paper='white'] .writing-page {
+  background-color: var(--photo-paper);
+}
+
+/* The same ruling <svg>, filled with the dot pattern instead (Album.tsx). */
+[data-paper='dotted'] .writing-page__rules rect {
+  fill: url(#writing-dots);
+}
+
+.album__defs #writing-dots circle {
+  fill: var(--writing-dot);
+}
+
+/* --- Watermark ----------------------------------------------------------- */
+
+/* Sized to the page (container units), so it sits the same on an iPad, a
+   phone and a printout. Under the ink: later layers draw over it, and it
+   takes no taps. It is a mark, like a monogram on stationery, not content:
+   hidden from assistive technology, and faint on purpose. */
+.writing-page {
+  container-type: inline-size;
+}
+
+.writing-page__watermark {
+  position: absolute;
+  max-inline-size: 60%;
+  color: var(--watermark);
+  font-family: var(--font-display);
+  font-size: 4.2cqi;
+  font-style: italic;
+  line-height: var(--leading-tight);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.writing-page__watermark[data-position^='top'] { inset-block-start: 4.5cqi; }
+.writing-page__watermark[data-position^='bottom'] { inset-block-end: 4.5cqi; }
+.writing-page__watermark[data-position$='-start'] { inset-inline-start: 5cqi; text-align: start; }
+.writing-page__watermark[data-position$='-end'] { inset-inline-end: 5cqi; text-align: end; }
+
+.writing-page__watermark[data-position='top'],
+.writing-page__watermark[data-position='bottom'] {
+  inset-inline: 0;
+  max-inline-size: none;
+  margin-inline: auto;
+  inline-size: fit-content;
+  text-align: center;
+}
+
+/* In the middle it is a true watermark: larger, centred, across the page. */
+.writing-page__watermark[data-position='center'] {
+  inset: 0;
+  inline-size: fit-content;
+  block-size: fit-content;
+  max-inline-size: 80%;
+  margin: auto;
+  font-size: 9cqi;
+  text-align: center;
+}
+
+/* --- Theme: ornaments on the leaf ----------------------------------------- */
+
+/* A faint repeating pattern on the album's leaf, as wallpaper is: --on-leaf
+   at 12%, drawn through a mask so its colour stays a token. It sits just
+   above the leaf's own colour (.album is a stacking context) and under
+   everything with a surface — mounts, pages. Never on a print or a page,
+   never animated, and "None" is the designed album. */
+html:not([data-theme='none'])[data-theme] .album::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--ornament);
+  -webkit-mask-image: var(--ornament-tile);
+  mask-image: var(--ornament-tile);
+  -webkit-mask-size: var(--ornament-size);
+  mask-size: var(--ornament-size);
+  pointer-events: none;
+}
+
+[data-theme='botanical'] { --ornament-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280' viewBox='0 0 280 280'%3E %3Cg fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E %3Cpath d='M30 250 C 55 200 80 170 120 150'/%3E%3Cpath d='M190 40 C 210 75 235 95 262 105'/%3E%3C/g%3E %3Cg fill='%23000'%3E %3Cellipse cx='52' cy='213' rx='10' ry='4' transform='rotate(-58 52 213)'/%3E %3Cellipse cx='63' cy='200' rx='10' ry='4' transform='rotate(-8 63 200)'/%3E %3Cellipse cx='80' cy='181' rx='10' ry='4' transform='rotate(-62 80 181)'/%3E %3Cellipse cx='93' cy='169' rx='10' ry='4' transform='rotate(-12 93 169)'/%3E %3Cellipse cx='110' cy='156' rx='9' ry='3.6' transform='rotate(-48 110 156)'/%3E %3Cellipse cx='204' cy='64' rx='9' ry='3.6' transform='rotate(28 204 64)'/%3E %3Cellipse cx='214' cy='79' rx='9' ry='3.6' transform='rotate(78 214 79)'/%3E %3Cellipse cx='233' cy='90' rx='9' ry='3.6' transform='rotate(30 233 90)'/%3E %3Cellipse cx='245' cy='101' rx='9' ry='3.6' transform='rotate(82 245 101)'/%3E %3Ccircle cx='150' cy='232' r='2'/%3E%3Ccircle cx='158' cy='224' r='1.4'/%3E%3Ccircle cx='118' cy='60' r='1.6'/%3E%3C/g%3E%3C/svg%3E"); --ornament-size: 280px; }
+[data-theme='confetti'] { --ornament-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='%23000'%3E %3Crect x='20' y='24' width='9' height='3' rx='1' transform='rotate(25 24 25)'/%3E %3Crect x='120' y='16' width='9' height='3' rx='1' transform='rotate(-40 124 17)'/%3E %3Crect x='70' y='80' width='9' height='3' rx='1' transform='rotate(70 74 81)'/%3E %3Crect x='150' y='110' width='9' height='3' rx='1' transform='rotate(10 154 111)'/%3E %3Crect x='30' y='140' width='9' height='3' rx='1' transform='rotate(-65 34 141)'/%3E %3Crect x='100' y='158' width='9' height='3' rx='1' transform='rotate(45 104 159)'/%3E %3Ccircle cx='60' cy='40' r='2.2'/%3E%3Ccircle cx='160' cy='60' r='2'/%3E%3Ccircle cx='20' cy='92' r='2'/%3E %3Ccircle cx='120' cy='120' r='2.4'/%3E%3Ccircle cx='70' cy='170' r='1.8'/%3E%3C/g%3E%3C/svg%3E"); --ornament-size: 180px; }
+[data-theme='starlight'] { --ornament-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%23000'%3E%3Cpath d='M40 42 L42.0 48.0 L48 50 L42.0 52.0 L40 58 L38.0 52.0 L32 50 L38.0 48.0 Z'/%3E%3Cpath d='M170 25 L171.25 28.75 L175 30 L171.25 31.25 L170 35 L168.75 31.25 L165 30 L168.75 28.75 Z'/%3E%3Cpath d='M120 120 L122.5 127.5 L130 130 L122.5 132.5 L120 140 L117.5 132.5 L110 130 L117.5 127.5 Z'/%3E%3Cpath d='M30 175 L31.25 178.75 L35 180 L31.25 181.25 L30 185 L28.75 181.25 L25 180 L28.75 178.75 Z'/%3E%3Cpath d='M195 168 L196.75 173.25 L202 175 L196.75 176.75 L195 182 L193.25 176.75 L188 175 L193.25 173.25 Z'/%3E%3Ccircle cx='90' cy='30' r='1.4'/%3E%3Ccircle cx='70' cy='100' r='1.2'/%3E%3Ccircle cx='190' cy='100' r='1.4'/%3E%3Ccircle cx='150' cy='200' r='1.2'/%3E%3Ccircle cx='10' cy='120' r='1.2'/%3E%3C/g%3E%3C/svg%3E"); --ornament-size: 220px; }
+
+/* --- Settings (writer iPads) -------------------------------------------- */
+
+.writer__bar {
+  display: flex;
+  justify-content: flex-end;
+  max-inline-size: var(--album-max);
+  margin-inline: auto;
+  padding-inline: var(--page-margin);
+}
+
+/* Words, underlined, like "Delete": a quiet control on the leaf. */
+.writer__settings {
+  min-inline-size: var(--space-7);
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--on-leaf-soft);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-width);
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+}
+
+.writer__settings:hover {
+  color: var(--on-leaf);
+}
+
+/* A sheet at the side, not a centred box: the album beside it shows every
+   choice as it is made. The backdrop is clear for the same reason — and
+   still blocks the album underneath, as a modal must. */
+.settings {
+  inline-size: min(100%, 26rem);
+  max-inline-size: none;
+  block-size: 100svh;
+  max-block-size: none;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-inline-start: var(--rule-width) solid var(--leaf-edge);
+  background-color: var(--leaf-raised);
+  color: var(--on-leaf);
+  font-family: var(--font-ui);
+  line-height: var(--leading-ui);
+}
+
+.settings::backdrop {
+  background: none;
+}
+
+.settings[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.settings__body {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+  overflow-y: auto;
+  padding: var(--space-6);
+  overscroll-behavior: contain;
+}
+
+.settings__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 400;
+  line-height: var(--leading-tight);
+}
+
+.settings__intro,
+.settings__hint {
+  margin: 0;
+  color: var(--on-leaf-soft);
+  font-size: var(--step--1);
+}
+
+.settings__group {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings__legend {
+  margin-block-end: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.settings__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* Each choice: a native radio, invisible over its label, so arrow keys work.
+   The chosen one is brighter, heavier and underlined in brass, as the rail's
+   choices are. */
+.settings__choice {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--space-7);
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-3);
+  color: var(--on-leaf-soft);
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.settings__choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.settings__choice:has(input:checked) {
+  color: var(--on-leaf);
+  font-weight: 600;
+}
+
+.settings__choice:has(input:checked)::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-3);
+  inset-block-end: var(--space-2);
+  block-size: var(--rule-width);
+  background-color: var(--brass);
+}
+
+.settings__choice:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--brass);
+  outline-offset: calc(var(--space-1) * -1);
+}
+
+/* An album colour: a disc of that colour (its own data-leaf sets --leaf),
+   ringed so even the darkest shows on the sheet; the chosen one in brass. */
+.settings__swatch {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  /* A circle is geometry, not a radius choice; --radius-pill stays the shutter's. */
+  border-radius: 50%;
+  background-color: var(--leaf);
+  box-shadow: 0 0 0 var(--rule-width) var(--on-leaf-soft);
+}
+
+.settings__choice--swatch {
+  grid-template-rows: auto auto;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+}
+
+.settings__choice--swatch:has(input:checked)::after {
+  display: none;
+}
+
+.settings__choice--swatch:has(input:checked) .settings__swatch {
+  box-shadow: 0 0 0 var(--focus-width) var(--brass);
+}
+
+/* The seven watermark places, laid out as they sit on the page. */
+.settings__places {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-areas:
+    'top-start top top-end'
+    '. center .'
+    'bottom-start bottom bottom-end';
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-paper);
+  background-color: var(--leaf);
+}
+
+.settings__places .settings__choice {
+  padding-inline: var(--space-1);
+  text-align: center;
+}
+
+.settings__input {
+  inline-size: 100%;
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-3);
+  border: var(--rule-width) solid var(--on-leaf-soft);
+  border-radius: var(--radius-button);
+  background-color: var(--leaf);
+  color: var(--on-leaf);
+  font: inherit;
+}
+
+.settings__count {
+  font-variant-numeric: tabular-nums;
+}
+
+.settings__problem {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--focus-width) solid var(--warn);
+  color: var(--on-leaf);
+  font-size: var(--step--1);
+}
+
+.settings__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  border-block-start: var(--rule-width) solid var(--leaf-edge);
+}
+
+.settings__cancel,
+.settings__save {
+  min-inline-size: var(--space-8);
+  min-block-size: var(--space-7);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings__cancel {
+  border: var(--rule-width) solid var(--on-leaf-soft);
+  background: none;
+  color: var(--on-leaf);
+}
+
+.settings__save {
+  border: 0;
+  background-color: var(--photo-paper);
+  color: var(--ink);
+}
+
+.settings__save:disabled {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift-ready .album,
+  .lifted .hero__cover {
+    transform: none;
+  }
+}

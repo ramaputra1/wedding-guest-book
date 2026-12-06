@@ -73,7 +73,7 @@ These came from the approved plan. Do not relitigate them; `docs/DECISIONS.md` r
 | `ulid` | Time-sortable, collision-free IDs |
 | `idb` | IndexedDB wrapper for the offline queue |
 
-Adding a fifth requires asking the owner first and justifying it. Build-time tooling (`astro`, `@astrojs/preact`, `@astrojs/cloudflare`, `typescript`, `wrangler`, `vitest`, `@playwright/test`) is not capped but should stay minimal.
+Adding a fifth requires asking the owner first and justifying it. Build-time tooling (`astro`, `@astrojs/preact`, `sharp`, `typescript`, `wrangler`, `vitest`, `@playwright/test`) is not capped but should stay minimal. **Do not add an Astro server adapter** (`@astrojs/cloudflare` or any other): it makes Cloudflare Pages ignore `functions/`. See `docs/DECISIONS.md` D13.
 
 ---
 
@@ -121,7 +121,7 @@ Accessibility floor, non-negotiable: visible keyboard focus on every interactive
 ## Code conventions
 
 - TypeScript everywhere. `strict: true`. No `any` without a comment explaining why.
-- Astro components for anything static. The Preact island is only for the album's interactive surface — do not hydrate the landing page.
+- Astro components for anything static. The one Preact island renders the album: read-only on `/`, hydrated only when scrolled into view (`client:visible`); with writer controls on `/ipad1` and `/ipad2`. The cover stays static — never hydrate it.
 - CSS lives in `src/styles/`, organised as tokens → base → components. Use custom properties, logical properties (`padding-inline`), and `clamp()` for fluid type.
 - Keep functions small and named for what they do. Prefer clarity over brevity.
 - Comment **why**, not what. A comment explaining a Safari workaround is valuable; a comment restating the line above is noise.
