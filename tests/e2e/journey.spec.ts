@@ -72,6 +72,11 @@ for (const device of DEVICES) {
     await page.route(/\/api\/(entries|settings)$/, (route) => route.continue({ url: `${route.request().url()}?visitor=${Date.now()}` }));
     await page.goto('/');
     await expect(page.locator('.hero')).toBeVisible();
+    // The cover says what this is, and its cue reads on into the album.
+    // The words themselves are the owner's (src/config/site.ts, hero.subtitle).
+    await expect(page.locator('.hero__subtitle')).not.toBeEmpty();
+    await page.locator('.hero__scroll').click();
+    await expect(page.locator('#album')).toBeInViewport();
     await page.locator('#album').scrollIntoViewIfNeeded();
     const publicSpread = page.locator(`[data-spread-id="${entry.id}"]`);
     await publicSpread.scrollIntoViewIfNeeded();

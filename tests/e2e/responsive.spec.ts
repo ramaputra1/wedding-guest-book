@@ -29,7 +29,6 @@ function audit(page: Page) {
       const box = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       if (box.width === 0 || box.height === 0 || style.visibility === 'hidden' || el.closest('[hidden], .visually-hidden')) continue;
-      if (el.closest('.hero')) continue; // the cover has no controls of its own; skip its link-free text
       if (box.width < 43.5 || box.height < 43.5) small.push(`${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}" ${Math.round(box.width)}×${Math.round(box.height)}`);
     }
     return { overflow, small };

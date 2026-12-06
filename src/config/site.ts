@@ -3,9 +3,15 @@
  * details, edit this file and nothing else — components read from it and
  * never hard-code a name, date, or line of copy.
  */
-import type { Frame, Leaf, Paper, Theme, WatermarkPosition } from "../lib/settings";
+import type {
+  Frame,
+  Leaf,
+  Paper,
+  Theme,
+  WatermarkPosition,
+} from "../lib/settings";
 import type { ImageMetadata } from "astro";
-import heroPhoto from "../assets/hero/hero.jpg";
+import heroPhoto from "../assets/hero/wall5.jpg";
 
 /** A calendar date as `YYYY-MM-DD`. */
 export type IsoDate = `${number}-${number}-${number}`;
@@ -249,6 +255,14 @@ export interface SiteConfig {
     alt: string;
     focus: HeroFocus;
     textPlacement: HeroTextPlacement;
+    /** The quiet line under the date, saying what this is. Sentence case. */
+    subtitle: string;
+    /**
+     * The accessible name of the cue beneath it, which links to the album.
+     * The cue itself is drawn as a chevron, so these words are only read
+     * aloud — they are never set on the photograph.
+     */
+    scrollCue: string;
   };
 
   /** The guest book's single line of introduction. DESIGN.md allows one, never two. */
@@ -286,6 +300,8 @@ export const site = {
     alt: `${names[0]} and ${names[1]} holding hands on a lawn by the sea, framed by tall trees.`,
     focus: "center",
     textPlacement: "lower",
+    subtitle: "Wedding guest book",
+    scrollCue: "See the album",
   },
 
   intro: "Every page here was written by hand on the day.",
@@ -327,7 +343,12 @@ export const site = {
       },
       paper: {
         legend: "Writing paper",
-        options: { ruled: "Ruled", plain: "Plain", white: "White", dotted: "Dotted" },
+        options: {
+          ruled: "Ruled",
+          plain: "Plain",
+          white: "White",
+          dotted: "Dotted",
+        },
       },
       theme: {
         legend: "Decoration",
@@ -436,11 +457,13 @@ export const site = {
       redo: "Redo",
       clear: "Clear",
       clearQuestion: "Clear the page?",
-      clearDetail: "Everything on the page goes. Anything already saved stays safe in the album.",
+      clearDetail:
+        "Everything on the page goes. Anything already saved stays safe in the album.",
       clearYes: "Yes, clear",
       cancel: "Cancel",
       discardQuestion: "Leave without saving?",
-      discardDetail: "What you wrote since the last save will go. Anything already saved stays safe in the album.",
+      discardDetail:
+        "What you wrote since the last save will go. Anything already saved stays safe in the album.",
       discardYes: "Yes, leave",
       no: "No",
       save: "Save",

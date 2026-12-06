@@ -4,7 +4,7 @@
 import { getImage } from 'astro:assets';
 import { site } from '../config/site';
 
-const { image, alt, focus, textPlacement } = site.hero;
+const { image, alt, focus, textPlacement, subtitle, scrollCue } = site.hero;
 const [firstName, secondName] = site.couple.names;
 
 // sharp's crop gravity for each focus setting. components.css maps the same
@@ -70,6 +70,10 @@ const [portraitAvif, portraitWebp, landscapeAvif, landscapeWebp, fallback] = awa
     <div class="hero__title">
       <h1 class="hero__names">{firstName} {site.couple.joiner} {secondName}</h1>
       <p class="hero__date"><time datetime={site.date.iso}>{site.date.display}</time></p>
+      <p class="hero__subtitle">{subtitle}</p>
+      {/* The album is on this page, below the cover: a plain fragment link, so
+          it works with no JavaScript and takes keyboard focus like any link. */}
+      <a class="hero__scroll" href="#album" aria-label={scrollCue}></a>
     </div>
   </div>
 </header>
